@@ -1,12 +1,18 @@
 #!/bin/bash
 
 xrdb -merge ~/.Xresources &
-xrandr --output eDP1 --auto --primary --output HDMI-1-0 --auto --right-of eDP1
+# 内屏在不同驱动下可能叫 eDP1 或 eDP-1。
+outputs=$(xrandr --query)
+panel=$(awk '$2 == "connected" && $1 ~ /^eDP-?[0-9]+$/ {print $1; exit}' <<< "$outputs")
+hdmi=$(awk '$2 == "connected" && $1 ~ /^HDMI/ {print $1; exit}' <<< "$outputs")
+if [[ -n $panel && -n $hdmi ]]; then
+    xrandr --output "$panel" --auto --primary --output "$hdmi" --auto --right-of "$panel"
+fi
 
 # 基础环境
 picom -b --config ~/.config/picom/picom.conf
 fcitx5 -d
-clash-verge &
+"$HOME/Applications/flclash-linux-amd64.AppImage" --silent-launch &
 
 # 随机桌面
 while true; do
